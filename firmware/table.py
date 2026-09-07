@@ -4,27 +4,30 @@ from micropython import const
 import asyncio
 from machine import UART
 
-TOLERANCE = const(20)
+TOLERANCE = const(30)
 TIMEOUT = const(20)
 ONE_EIGHTH = const(2048)
 
 VEL_DEFAULT = const(40)
 TRQ_DEFAULT = const(500)
 
-P_GAIN = const(50)
+P_GAIN = const(120)
+# I_GAIN = const(900)
 
 class Table(Dynamixel):
 
     def __init__(self, uart: UART):
         super().__init__(uart, model=DynamixelModel.XM430_W350, id=2)
         self.isr = Event()
-        self.interlock = True
 
         self.torque_enabled = False  # Disable torque initially
         self.operating_mode = 5  # Current-based Position Control Mode
         self.current_limit = TRQ_DEFAULT
         self.speed = VEL_DEFAULT
-        self.position_p_gain = P_GAIN
+        self.position_P_gain = P_GAIN
+
+        # self.velocity_P_gain = P_GAIN
+        # self.velocity_I_gain = I_GAIN
         self.target_pos = self.present_position
         self._task = None
         self._ismoving = False

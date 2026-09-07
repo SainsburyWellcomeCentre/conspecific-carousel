@@ -156,11 +156,11 @@ class Door(Dynamixel):
             last_pos = pos
             time.sleep(0.2)
         self.home_pos = self.present_position
+        self.goal_extend_position = self.home_pos + 40
+        time.sleep(3)
         self.torque_enabled = False
-        # time.sleep(1)
+    
         
-
-
 class RatDoor(Door):
     def __init__(self, uart: UART):
         super().__init__(uart, model=DynamixelModel.XM430_W350)
