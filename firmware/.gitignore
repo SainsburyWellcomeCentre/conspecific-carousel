@@ -2,7 +2,6 @@
 build
 .micropico
 test.py
-dynamixel/
 lib
 typings
 # Python cache files

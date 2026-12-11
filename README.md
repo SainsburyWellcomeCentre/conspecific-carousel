@@ -33,19 +33,30 @@ View the complete electronic design project online via [Altium 365 Viewer](https
 
 1. **Flash MicroPython** — download the latest RP2354 MicroPython UF2 from [micropython.org](https://micropython.org/download/RPI_PICO2/) and copy it to the board while holding BOOTSEL.
 2. **Install mpremote** — `pip install mpremote`
-3. **Copy firmware files** — from the `firmware/` directory, copy everything to the board:
+3. **Install dependencies** — the firmware needs the Harp protocol library (it pulls in `usb-device-cdc`) and the Dynamixel driver:
 
    ```bash
-   mpremote cp -r firmware/. :
-   ```
-
-4. **Install dependencies** — run the following commands to install the required libraries from GitHub:
-
-   ```bash
+   mpremote mip install github:SainsburyWellcomeCentre/micropython-microharp
    mpremote mip install github:SainsburyWellcomeCentre/micropython-dynamixel
    ```
 
-5. **Reset the board** — the device will enumerate as a USB CDC serial port and announce itself.
+4. **Copy firmware files** — copy the contents of `firmware/src` to the board:
+
+   ```bash
+   mpremote fs cp -r firmware/src/. :
+   ```
+
+5. **Reset the board** — the device enumerates as two USB CDC ports: the MicroPython REPL and the Harp device. Registers are listed in `firmware/src/config.py`.
+
+**Optional: precompiled build.** Precompiling to `.mpy` saves the board from compiling about 4700 lines of Python at every boot. This needs `pip install mpy-cross` and copies of `microharp` and `dynamixel` in `firmware/lib/`. Do it after step 3, instead of step 4:
+
+```bash
+python firmware/build.py
+mpremote rm -r :lib/microharp + rm -r :lib/dynamixel
+mpremote fs cp -r firmware/build/. :
+```
+
+The `rm` step matters because the board loads a `.py` file in preference to a `.mpy` with the same name. The build targets the RP2350; see `firmware/build.py` for other chips.
 
 ### Desktop App Control
 
