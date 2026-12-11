@@ -5,13 +5,14 @@ attach(device) adds the application registers and tasks:
     Inputs     IR beams, cameras, door and table sensors: event on every edge
     LED/Sync   host writes 1/0 -> indicator LED on/off, sync out low/high
     Door       set up and homed at start; host writes open/close/stop;
-               event on every status change
+               event on every status change; optional auto pause of
+               closing while the door sensor is triggered
     Table      set up at start; host writes direction + 1/8 turns;
                event on every status change
     Ports      LED and valve of each nose-poke port
     Buzzer     on/off and frequency
 
-A motor whose servo does not answer reports ERROR (0xFF) in its status
+A motor whose servo does not answer sets the ERROR bit (0x04) in its status
 register; the next command retries the setup.
 
 Pin edges are timestamped in a hard IRQ by bind_pin_event. Motor status
@@ -20,7 +21,7 @@ runs inside an interrupt and asyncio is never touched from one.
 """
 
 from machine import Pin
-from microharp import EVENT, PT_U8, READ_ONLY, READ_WRITE, WRITE_ONLY
+from microharp import EVENT, NONVOLATILE, PT_U8, READ_ONLY, READ_WRITE, WRITE_ONLY
 from microharp.registers import OP_OP_MODE_ACTIVE, OP_OP_MODE_MASK, R_OPERATION_CONTROL
 
 import config as cfg
@@ -53,14 +54,15 @@ def attach(device):
 
 def _add_inputs(device):
     # Each edge sends an event with the pin level; reads return the level.
-    for pin, address, name in (
-        (hw.door_sensor, cfg.ADDR_DOOR_SENSOR, "DoorSensor"),
-        (hw.table_sensor, cfg.ADDR_TABLE_SENSOR, "TableSensor"),
-        (hw.cam_a, cfg.ADDR_CAM_A, "CamA"),
-        (hw.cam_b, cfg.ADDR_CAM_B, "CamB"),
-        (hw.port_a.ir, cfg.ADDR_PORT_A_IR, "PortA_IR"),
-        (hw.port_b.ir, cfg.ADDR_PORT_B_IR, "PortB_IR"),
-        (hw.port_c.ir, cfg.ADDR_PORT_C_IR, "PortC_IR"),
+    # The door sensor's edges also drive the door's auto pause.
+    for pin, address, name, on_irq in (
+        (hw.door_sensor, cfg.ADDR_DOOR_SENSOR, "DoorSensor", hw.door.on_sensor_irq),
+        (hw.table_sensor, cfg.ADDR_TABLE_SENSOR, "TableSensor", None),
+        (hw.cam_a, cfg.ADDR_CAM_A, "CamA", None),
+        (hw.cam_b, cfg.ADDR_CAM_B, "CamB", None),
+        (hw.port_a.ir, cfg.ADDR_PORT_A_IR, "PortA_IR", None),
+        (hw.port_b.ir, cfg.ADDR_PORT_B_IR, "PortB_IR", None),
+        (hw.port_c.ir, cfg.ADDR_PORT_C_IR, "PortC_IR", None),
     ):
         device.bind_pin_event(
             pin,
@@ -68,15 +70,16 @@ def _add_inputs(device):
             payload_type=PT_U8,
             trigger=Pin.IRQ_RISING | Pin.IRQ_FALLING,
             name=name,
+            on_irq=on_irq,
         )
 
 
-def _add_setting(device, address, name, initial, apply):
+def _add_setting(device, address, name, initial, apply, access=READ_WRITE):
     """Add a RW U8 register. A write calls apply(value), which acts on the
     hardware and returns the value to store, or raises ValueError to reject
     the write.
     """
-    reg = device.add_u8(address, access=READ_WRITE, name=name)
+    reg = device.add_u8(address, access=access, name=name)
     reg.storage[0] = initial
 
     async def _write(reg, payload, _apply=apply):
@@ -110,6 +113,22 @@ def _add_door(device, active):
 
     _add_setting(device, cfg.ADDR_DOOR_OPEN_SPEED, "DoorOpenSpeed", door.speed_open, apply_open_speed)
     _add_setting(device, cfg.ADDR_DOOR_CLOSE_SPEED, "DoorCloseSpeed", door.speed_close, apply_close_speed)
+
+    def apply_auto_pause(value):
+        door.auto_pause = bool(value)
+        return 1 if value else 0
+
+    # Non-volatile: saved by R_RESET_DEV SAVE. The device restores the
+    # stored value into the register at run(), after attach() and without
+    # calling the write handler, so the sensor task applies it to the door.
+    auto_pause = _add_setting(
+        device, cfg.ADDR_DOOR_AUTO_PAUSE, "DoorAutoPause", 0, apply_auto_pause, access=READ_WRITE | NONVOLATILE
+    )
+
+    @device.task
+    async def _door_sensor_task():
+        door.auto_pause = auto_pause.storage[0]
+        await door.sensor_task()
 
     device.add_u8(cfg.ADDR_DOOR_CMD, access=WRITE_ONLY, name="DoorCommand")
 

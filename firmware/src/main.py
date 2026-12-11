@@ -2,7 +2,7 @@
 
     config.py    pins, register addresses, device identity
     hardware.py  pins, UARTs, door, table, ports and buzzer, created once
-    servo.py     finds each servo and forces it to the bus baud rate
+    motor.py     shared servo driver base: setup, moves, status
     door.py      door motor driver and status
     table.py     table motor driver and status
     poke.py      one nose-poke port: valve, LED, IR beam
@@ -38,6 +38,7 @@ device = HarpDevice(
     hw_version=cfg.HW_VERSION,
     harp_version=cfg.HARP_VERSION,
     device_name=cfg.DEVICE_NAME,
+    nvm_path=cfg.NVM_PATH,
 )
 
 carousel.attach(device)

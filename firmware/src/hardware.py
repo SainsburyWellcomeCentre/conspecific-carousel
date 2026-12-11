@@ -32,7 +32,7 @@ cam_b = Pin(cfg.PIN_CAM_B, Pin.IN, Pin.PULL_UP)
 door_sensor = Pin(cfg.PIN_DOOR_SENSOR, Pin.IN, Pin.PULL_DOWN)
 table_sensor = Pin(cfg.PIN_TABLE_SENSOR, Pin.IN, Pin.PULL_DOWN)
 
-door = RatDoor(servo_uart) if cfg.RAT_SETTING else MiceDoor(servo_uart)
+door = RatDoor(servo_uart, door_sensor) if cfg.RAT_SETTING else MiceDoor(servo_uart, door_sensor)
 table = Table(servo_uart)
 
 
