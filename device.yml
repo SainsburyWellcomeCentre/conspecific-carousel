@@ -1,0 +1,239 @@
+%YAML 1.1
+---
+# yaml-language-server: $schema=https://harp-tech.org/draft-02/schema/device.json
+device: ConspecificCarousel
+whoAmI: 3004
+firmwareVersion: "2.0"
+hardwareTargets: "1.0"
+
+registers:
+  LedSync:
+    address: 32
+    type: U8
+    access: Write
+    maskType: EnableFlag
+    description: >-
+      Specifies the state of the indicator LED and the sync output. When
+      enabled, the indicator LED is on and the active-low sync output is LOW.
+
+  DoorSensor: &inputEvent
+    address: 33
+    type: U8
+    access: Event
+    maskType: PinLevel
+    description: >-
+      Reports the level of the door sensor on every edge. While DoorAutoPause
+      is enabled, a HIGH level holds a closing door in place.
+  TableSensor:
+    <<: *inputEvent
+    address: 34
+    description: Reports the level of the table sensor on every edge.
+  CamA:
+    <<: *inputEvent
+    address: 35
+    description: Reports the level of the camera A input on every edge.
+  CamB:
+    <<: *inputEvent
+    address: 36
+    description: Reports the level of the camera B input on every edge.
+
+  DoorAutoPause:
+    address: 39
+    type: U8
+    access: Write
+    maskType: EnableFlag
+    defaultValue: 0
+    description: >-
+      Specifies whether a closing door is held in place while the door sensor
+      is triggered (HIGH), carrying on once it clears. Opening and homing are
+      never paused. Non-volatile: kept across resets once saved with
+      R_RESET_DEV.
+  DoorStatus:
+    address: 40
+    type: U8
+    access: Event
+    maskType: MotorStatus
+    description: >-
+      Reflects the status of the door motor and reports every change. Reads
+      0x00 when closed, when stopped part-way, when held by auto pause and
+      before setup.
+  DoorCommand:
+    address: 41
+    type: U8
+    access: Write
+    maskType: DoorCommandType
+    description: >-
+      Opens, closes or stops the door. Open and close are rejected while the
+      door is homing.
+  DoorOpenSpeed:
+    address: 42
+    type: U8
+    access: Write
+    defaultValue: 255
+    description: >-
+      Specifies the door opening speed. An offset of 40 is added before it is
+      sent to the servo as its profile velocity.
+  DoorCloseSpeed:
+    address: 43
+    type: U8
+    access: Write
+    defaultValue: 0
+    description: >-
+      Specifies the door closing speed. An offset of 40 is added before it is
+      sent to the servo as its profile velocity.
+
+  TableStatus:
+    address: 48
+    type: U8
+    access: Event
+    maskType: MotorStatus
+    description: Reflects the status of the table motor and reports every change.
+  TableCommand:
+    address: 49
+    type: U8
+    access: Write
+    description: Starts a relative turn of the table in steps of 1/8 revolution.
+    payloadSpec:
+      Steps:
+        offset: 0
+        mask: 0x7F
+        description: Specifies the number of 1/8 revolution steps to turn.
+      Direction:
+        offset: 0
+        mask: 0x80
+        maskType: TableDirection
+        description: Specifies the direction of the turn.
+  TableSpeed:
+    address: 50
+    type: U8
+    access: Write
+    defaultValue: 40
+    description: Specifies the table speed, sent to the servo as its profile velocity.
+
+  PortALed: &portLed
+    address: 56
+    type: U8
+    access: Write
+    maskType: EnableFlag
+    description: Specifies the state of the LED of nose-poke port A.
+  PortAValve: &portValve
+    address: 57
+    type: U8
+    access: Write
+    maskType: EnableFlag
+    description: Specifies the state of the valve of nose-poke port A.
+  PortAIR: &portIR
+    address: 58
+    type: U8
+    access: Event
+    maskType: PinLevel
+    description: >-
+      Reports the level of the IR beam of nose-poke port A on every edge.
+      LOW means the beam is broken.
+  PortBLed:
+    <<: *portLed
+    address: 59
+    description: Specifies the state of the LED of nose-poke port B.
+  PortBValve:
+    <<: *portValve
+    address: 60
+    description: Specifies the state of the valve of nose-poke port B.
+  PortBIR:
+    <<: *portIR
+    address: 61
+    description: >-
+      Reports the level of the IR beam of nose-poke port B on every edge.
+      LOW means the beam is broken.
+  PortCLed:
+    <<: *portLed
+    address: 62
+    description: Specifies the state of the LED of nose-poke port C.
+  PortCValve:
+    <<: *portValve
+    address: 63
+    description: Specifies the state of the valve of nose-poke port C.
+  PortCIR:
+    <<: *portIR
+    address: 64
+    description: >-
+      Reports the level of the IR beam of nose-poke port C on every edge.
+      LOW means the beam is broken.
+
+  BuzzerEnable:
+    address: 72
+    type: U8
+    access: Write
+    maskType: EnableFlag
+    description: Specifies whether the buzzer is sounding.
+  BuzzerFrequency:
+    address: 73
+    type: U8
+    access: Write
+    minValue: 1
+    defaultValue: 50
+    description: >-
+      Specifies the buzzer frequency in units of 20 Hz (e.g. 50 = 1000 Hz).
+      Zero is rejected.
+
+bitMasks:
+  MotorStatus:
+    description: Specifies the status flags of a motor.
+    bits:
+      None:
+        value: 0x0
+        description: The motor is idle (for the door, closed or stopped part-way).
+      Moving:
+        value: 0x1
+        description: A move, or for the door homing, is in progress.
+      Open:
+        value: 0x2
+        description: Door only. The door rests at the open position.
+      Error:
+        value: 0x4
+        description: The servo did not answer. The next command retries its setup.
+
+groupMasks:
+  EnableFlag:
+    description: Specifies whether a feature is enabled.
+    values:
+      Disabled:
+        value: 0
+        description: The feature is disabled.
+      Enabled:
+        value: 1
+        description: The feature is enabled.
+
+  PinLevel:
+    description: Specifies the logic level of an input pin.
+    values:
+      Low:
+        value: 0
+        description: The pin is LOW.
+      High:
+        value: 1
+        description: The pin is HIGH.
+
+  DoorCommandType:
+    description: Specifies a door command.
+    values:
+      Open:
+        value: 0
+        description: Moves the door to the open position.
+      Close:
+        value: 1
+        description: Moves the door to the closed position.
+      Stop:
+        value: 2
+        description: Stops the door where it is.
+
+  TableDirection:
+    description: >-
+      Specifies the direction of a table turn. Values are shifted into bit 7
+      by the TableCommand Direction mask.
+    values:
+      CounterClockwise:
+        value: 0
+        description: Turns the table counter-clockwise.
+      Clockwise:
+        value: 1
+        description: Turns the table clockwise.

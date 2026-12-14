@@ -12,27 +12,21 @@
 
 import asyncio
 
-import usb.device
-from usb.device.cdc import CDCInterface
-
-from microharp import CdcTransport, HarpDevice
+from microharp import HarpDevice
+from microharp.usb_cdc import UsbCdcTransport
 
 import carousel
 import config as cfg
 import hardware as hw
 
-# builtin_driver=True keeps the MicroPython REPL on its own USB serial port
-# next to the Harp port. mpremote and tracebacks stay available. Set it to
-# False for a release build with a single port.
-cdc = CDCInterface(baudrate=1_000_000, timeout=0, txbuf=2048, rxbuf=512)
-usb.device.get().init(cdc, builtin_driver=True)
+REPL = False  # Set True to keep the USB REPL alongside Harp.
 
 # The only on-board LED belongs to the LED/Sync register, so the Harp
 # status LED is off (led_pin=None).
 device = HarpDevice(
-    transport=CdcTransport(cdc),
+    transport=UsbCdcTransport(repl=REPL),
     sync_uart=hw.sync_uart,
-    led_pin=None,
+    led_pin=hw.indicator_led,
     who_am_i=cfg.WHO_AM_I,
     fw_version=cfg.FW_VERSION,
     hw_version=cfg.HW_VERSION,

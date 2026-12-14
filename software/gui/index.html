@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Conspecific Carousel</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Conspecific Carousel</h1>
+      <span id="device-info" class="muted">Not connected</span>
+    </div>
+    <div class="header-right">
+      <span id="runtime" class="muted">Loading Python…</span>
+      <span id="link" class="light" title="Link"></span>
+      <button id="demo" title="Try the interface with a simulated device">Demo</button>
+      <button id="connect" class="primary" disabled>Connect</button>
+    </div>
+  </header>
+
+  <div id="banner" class="banner" hidden><span></span><button class="small" aria-label="Dismiss">✕</button></div>
+
+  <main>
+    <section id="stage">
+      <div id="scene"></div>
+      <div class="stage-tools">
+        <div class="seg" role="group" aria-label="View">
+          <button data-view="iso" class="on">3D</button>
+          <button data-view="top">Top</button>
+          <button data-view="side">Side</button>
+        </div>
+      </div>
+      <div class="stage-status" id="stage-status">
+        <span><i class="light" data-reg="DoorSensor"></i>Door sensor</span>
+        <span><i class="light" data-reg="TableSensor"></i>Table sensor</span>
+        <span><i class="light" data-reg="CamA"></i>Cam A</span>
+        <span><i class="light" data-reg="CamB"></i>Cam B</span>
+        <span><i class="light" data-reg="BuzzerEnable"></i>Buzzer</span>
+      </div>
+      <p class="stage-hint">Click a part to control it · double-click for its main action · drag to orbit · scroll to zoom</p>
+      <div id="offline-note" class="offline-note">
+        <p><b>Not connected.</b> Connect to the carousel, or try the demo.</p>
+      </div>
+    </section>
+
+    <aside id="inspector">
+      <nav class="tabs" role="tablist">
+        <button data-sel="door" class="on">Door</button>
+        <button data-sel="table">Table</button>
+        <button data-sel="portA">A</button>
+        <button data-sel="portB">B</button>
+        <button data-sel="portC">C</button>
+        <button data-sel="system">System</button>
+      </nav>
+
+      <!-- Door -->
+      <section class="panel" data-panel="door">
+        <h2>Door <span class="chips" data-status="DoorStatus"></span></h2>
+        <div class="big-state" id="door-state">—</div>
+        <div class="buttons">
+          <button data-door="0">Open</button>
+          <button data-door="1">Close</button>
+          <button data-door="2" class="danger">Stop</button>
+        </div>
+        <label class="slider">Open speed
+          <input type="range" min="0" max="255" data-reg="DoorOpenSpeed">
+          <output></output>
+        </label>
+        <label class="slider">Close speed
+          <input type="range" min="0" max="255" data-reg="DoorCloseSpeed">
+          <output></output>
+        </label>
+        <div class="row">
+          <label class="switch"><input type="checkbox" data-reg="DoorAutoPause"><span></span></label>
+          Hold a closing door while the door sensor is triggered
+        </div>
+        <div class="row">
+          <i class="light" data-reg="DoorSensor"></i> Door sensor
+          <button class="small demo-only" id="sim-door-sensor">Trigger sensor</button>
+        </div>
+        <button id="save" class="small" title="Writes ResetDevice SAVE: stores auto pause and reboots the device">Save auto pause to device &amp; reboot</button>
+      </section>
+
+      <!-- Table -->
+      <section class="panel" data-panel="table" hidden>
+        <h2>Turntable <span class="chips" data-status="TableStatus"></span></h2>
+        <div class="field-label">Chamber at the door</div>
+        <div class="chambers" id="chambers">
+          <button data-chamber="0">0</button>
+          <button data-chamber="1">1</button>
+          <button data-chamber="2">2</button>
+          <button data-chamber="3">3</button>
+        </div>
+        <p class="hint">Click a chamber to bring it to the door by the shortest turn.</p>
+        <div class="buttons">
+          <button data-table-chamber="COUNTER_CLOCKWISE">⟲ One chamber</button>
+          <button data-table-chamber="CLOCKWISE">One chamber ⟳</button>
+        </div>
+        <details>
+          <summary>Fine turn (1/8 revolution steps)</summary>
+          <div class="inline">
+            <input type="number" id="table-steps" min="1" max="127" value="1" aria-label="Steps">
+            <button class="small" data-table="COUNTER_CLOCKWISE">⟲ CCW</button>
+            <button class="small" data-table="CLOCKWISE">CW ⟳</button>
+          </div>
+        </details>
+        <label class="slider">Speed
+          <input type="range" min="0" max="255" data-reg="TableSpeed">
+          <output></output>
+        </label>
+        <div class="row"><i class="light" data-reg="TableSensor"></i> Table sensor</div>
+        <details>
+          <summary>Position tracking</summary>
+          <p class="hint">The device reports moves, not position. The page counts the turns it sends,
+            starting from chamber 0 at the door when you connect. If the view drifts from the rig,
+            line it up again here.</p>
+          <div class="inline">
+            <select id="realign" aria-label="Chamber now at the door">
+              <option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option>
+            </select>
+            <button class="small" id="realign-set">Is at the door now</button>
+          </div>
+          <label class="row"><input type="checkbox" id="flip-dir"> Mirror turn direction in the view</label>
+        </details>
+      </section>
+
+      <!-- Ports (shared by A, B, C) -->
+      <section class="panel" data-panel="port" hidden>
+        <h2>Nose-poke port <span id="port-name">A</span></h2>
+        <div class="poke-state">
+          <div><i class="light beam" data-port-reg="IR"></i><span id="beam-text">Beam clear</span></div>
+          <div class="count"><b id="poke-count">0</b> pokes <button class="small link" id="poke-reset">reset</button></div>
+        </div>
+        <div class="row">
+          <label class="switch"><input type="checkbox" data-port-reg="Led"><span></span></label> LED
+        </div>
+        <div class="row">
+          <label class="switch"><input type="checkbox" data-port-reg="Valve"><span></span></label> Valve
+        </div>
+        <div class="field-label">Reward pulse</div>
+        <div class="inline">
+          <input type="number" id="pulse-ms" min="5" max="5000" step="5" value="50" aria-label="Pulse length in ms"> ms
+          <button class="primary small" id="pulse">Deliver</button>
+        </div>
+        <p class="hint">Timed by the browser, so the length is approximate (±10 ms).</p>
+        <button class="small demo-only" id="sim-poke">Simulate a poke</button>
+      </section>
+
+      <!-- System -->
+      <section class="panel" data-panel="system" hidden>
+        <h2>System</h2>
+        <ul class="lights">
+          <li><i class="light" data-reg="CamA"></i>Camera A</li>
+          <li><i class="light" data-reg="CamB"></i>Camera B</li>
+          <li><i class="light" data-reg="DoorSensor"></i>Door sensor</li>
+          <li><i class="light" data-reg="TableSensor"></i>Table sensor</li>
+        </ul>
+        <p class="hint">Lit = pin HIGH.</p>
+        <div class="row">
+          <label class="switch"><input type="checkbox" data-reg="LedSync"><span></span></label>
+          Indicator LED / sync out
+        </div>
+        <h3>Buzzer</h3>
+        <div class="row">
+          <label class="switch"><input type="checkbox" data-reg="BuzzerEnable"><span></span></label> On
+        </div>
+        <label class="field">Frequency (Hz, steps of 20)
+          <span class="inline">
+            <input type="number" id="buzzer-hz" min="20" max="5100" step="20">
+            <button id="buzzer-set" class="small">Set</button>
+          </span>
+        </label>
+      </section>
+    </aside>
+
+    <section id="log-card" class="collapsed">
+      <h2>
+        <button id="log-toggle" class="link" aria-expanded="false">Messages <span id="log-count" class="muted"></span></button>
+        <span class="log-tools">
+          <label><input type="checkbox" id="log-pause"> Pause</label>
+          <label><input type="checkbox" id="log-raw"> Raw bytes</label>
+          <button id="log-clear" class="small">Clear</button>
+          <button id="log-export" class="small">Export CSV</button>
+        </span>
+      </h2>
+      <div class="log-scroll">
+        <table id="log">
+          <thead><tr><th>Device time (s)</th><th>Dir</th><th>Type</th><th>Register</th><th>Value</th><th class="raw">Bytes</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Title>Harp.ConspecificCarousel</Title>
+    <Description>Bonsai library containing interfaces for data acquisition and control of the Conspecific Carousel Harp device.</Description>
+    <PackageTags>Harp ConspecificCarousel Bonsai Rx</PackageTags>
+    <PackageType>Dependency;BonsaiLibrary</PackageType>
+    <TargetFrameworks>net472;netstandard2.0</TargetFrameworks>
+    <VersionPrefix>0.1.0</VersionPrefix>
+    <LangVersion>9.0</LangVersion>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Bonsai.Harp" Version="3.*" />
+  </ItemGroup>
+
+</Project>

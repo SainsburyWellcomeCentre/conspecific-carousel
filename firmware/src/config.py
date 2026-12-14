@@ -6,7 +6,7 @@ Change values here. The other files read them from this module.
 from micropython import const
 
 # ---- Animal setup ---------------------------------------------------------
-RAT_SETTING = True  # True: rat door (XM430). False: mouse door (XC330).
+RAT_SETTING = False  # True: rat door (XM430). False: mouse door (XC330).
 
 # ---- Pins (Raspberry Pi Pico 2) -------------------------------------------
 PIN_VALVE_A = const(0)

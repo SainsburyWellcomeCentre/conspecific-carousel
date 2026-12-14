@@ -5,3 +5,10 @@
 
 # Python cache files
 __pycache__/
+
+# .NET build output
+bin/
+obj/
+
+# Python virtual environment
+.venv/
