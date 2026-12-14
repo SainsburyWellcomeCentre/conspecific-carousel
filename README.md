@@ -2,23 +2,28 @@
 
 ![GitHub release](https://img.shields.io/github/v/release/SainsburyWellcomeCentre/conspecific-carousel.svg)
 
+<p align="center">
+  <a href="https://sainsburywellcomecentre.github.io/conspecific-carousel/"><img src="https://img.shields.io/badge/%E2%96%B6%20Try%20the%20Live%20Tool-2f6fde?style=for-the-badge" alt="Try the Live Tool" height="44"/></a>
+</p>
+
+<p align="center">
+  <b>🖥️ Control the carousel from your browser:</b> <a href="https://sainsburywellcomecentre.github.io/conspecific-carousel/">sainsburywellcomecentre.github.io/conspecific-carousel</a><br/>
+  <sub>Desktop Chrome, Edge or Opera · plug in the carousel over USB and click <b>Connect</b> · nothing to install</sub>
+</p>
+
 An automated behavioral apparatus for rat/mice social interaction experiments with rotating arena and multiple nose-poke ports.
 
-<img src=".img/carousel-overview.png" alt="Conspecific Carousel System" width="800"/>
-
-The Conspecific Carousel is a behavioral testing apparatus designed for rodent social interaction studies. It features a computer-controlled rotating platform (8 positions), automated door mechanism, and three nose-poke ports with beambreak detection, LED cues, and water/reward delivery. The system enables precise control of animal access and position while synchronizing with external recording equipment.
+The Conspecific Carousel is a behavioral testing apparatus designed for rodent social interaction studies. It features a computer-controlled turntable with four chambers, an automated sliding door, and three nose-poke ports with beambreak detection, LED cues, and water/reward delivery. The system enables precise control of animal access and position while synchronizing with external recording equipment. It is a [Harp](https://harp-tech.org) device, so it can be driven from the web GUI, Python or Bonsai.
 
 ## 🔧 Features
 
-- **8-Position Rotary Table** - Dynamixel servo-driven platform with 45° indexing
-- **Automated Door Control** - Dynamixel servo with position feedback for entry/exit control
+- **Four-Chamber Turntable** - Dynamixel servo-driven platform, turned in 1/8-revolution (45°) steps
+- **Automated Door Control** - Dynamixel servo with position feedback, optional auto pause while the door sensor is triggered
 - **Nose Poke Ports** - Individual LED illumination, valve control, and beambreak detection (Ports A, B, C)
-- **Camera Synchronization** - BNC outputs for frame-accurate event timing
+- **Camera Synchronization** - Two camera inputs (Cam A, Cam B) and a sync output for frame-accurate event timing
+- **Buzzer** - Tone output, 20 Hz steps
 - **Modular Beambreak Arrays** - Available in L (large) and S (small) configurations
-
-## 🌐 View Online (eCAD)
-
-View the complete electronic design project online via [Altium 365 Viewer](https://sainsburywellcomecentre.github.io/fablabs-documentation/#conspecific-carousel)
+- **Harp Protocol** - Hardware timestamps on every event; web GUI, Python and Bonsai interfaces generated from [`device.yml`](device.yml)
 
 ## 🚀 Getting Started
 
@@ -31,7 +36,7 @@ View the complete electronic design project online via [Altium 365 Viewer](https
 
 ### Firmware installation
 
-1. **Flash MicroPython** — download the latest RP2354 MicroPython UF2 from [micropython.org](https://micropython.org/download/RPI_PICO2/) and copy it to the board while holding BOOTSEL.
+1. **Flash MicroPython** — download the latest RP2350 MicroPython UF2 from [micropython.org](https://micropython.org/download/SEEED_XIAO_RP2350/) and copy it to the board while holding BOOTSEL.
 2. **Install mpremote** — `pip install mpremote`
 3. **Install dependencies** — the firmware needs the Harp protocol library (it pulls in `usb-device-cdc`) and the Dynamixel driver:
 
@@ -46,143 +51,93 @@ View the complete electronic design project online via [Altium 365 Viewer](https
    mpremote fs cp -r firmware/src/. :
    ```
 
-5. **Reset the board** — the device enumerates as two USB CDC ports: the MicroPython REPL and the Harp device. Registers are listed in `firmware/src/config.py`.
+5. **Reset the board** — the device enumerates as two USB CDC ports: the MicroPython REPL and the Harp device. Registers are listed in [`device.yml`](device.yml) (pins and addresses in `firmware/src/config.py`).
 
-**Optional: precompiled build.** Precompiling to `.mpy` saves the board from compiling about 4700 lines of Python at every boot. This needs `pip install mpy-cross` and copies of `microharp` and `dynamixel` in `firmware/lib/`. Do it after step 3, instead of step 4:
+### Control Software
 
-```bash
-python firmware/build.py
-mpremote rm -r :lib/microharp + rm -r :lib/dynamixel
-mpremote fs cp -r firmware/build/. :
-```
+| Option      | Where                                                    | Use it for                                                      |
+| ----------- | -------------------------------------------------------- | --------------------------------------------------------------- |
+| **Web GUI** | [`software/gui`](software/gui)                           | Manual control and testing from the browser; nothing to install |
+| **Python**  | [`software/interface/python`](software/interface/python) | Scripted experiments and analysis (`harp-device`)               |
+| **Bonsai**  | [`software/interface/csharp`](software/interface/csharp) | Bonsai workflows (`Bonsai.Harp`)                                |
 
-The `rm` step matters because the board loads a `.py` file in preference to a `.mpy` with the same name. The build targets the RP2350; see `firmware/build.py` for other chips.
-
-### Desktop App Control
-
-1. **Install dependencies** - Run `pip install -r requirements.txt` in the `software/` directory
-2. **Run app** - Execute `python main.py` to launch the control interface
-3. **Connect to device** - Select the serial port and baud in the app settings
-
-```bash
-cd software
-pip install -r requirements.txt
-python main.py
-```
+The Python and C# interfaces are generated from [`device.yml`](device.yml) with the Harp toolkit. Regenerate them when the register map changes.
 
 ## 📡 Communication Protocol
 
-### Register Map
+The carousel is a [Harp](https://harp-tech.org) device (**WhoAmI 3004**) over USB serial. Harp's common registers (0–31) work as on any Harp device. The application registers below are all `U8` and are defined in [`device.yml`](device.yml), which is the source of truth.
 
-#### System
+Events are sent while the device is in Active mode. Inputs report every edge; status registers report every change.
 
-| Register | Address | Type  | Description                                     |
-| -------- | ------- | ----- | ----------------------------------------------- |
-| LED/Sync | `0x01`  | `R/W` | `0x00`: off, `0x01`: on — controls sync_out/LED |
+### System and Inputs
 
-#### Door
+| Register      | Address     | Access | Description                                          |
+| ------------- | ----------- | ------ | ---------------------------------------------------- |
+| `LedSync`     | 32 (`0x20`) | R/W    | `1`: indicator LED on and active-low sync output LOW |
+| `DoorSensor`  | 33 (`0x21`) | Event  | Door sensor level (`0` LOW, `1` HIGH)                |
+| `TableSensor` | 34 (`0x22`) | Event  | Table sensor level                                   |
+| `CamA`        | 35 (`0x23`) | Event  | Camera A input level                                 |
+| `CamB`        | 36 (`0x24`) | Event  | Camera B input level                                 |
 
-| Register         | Address | Type  | Description                                                    |
-| ---------------- | ------- | ----- | -------------------------------------------------------------- |
-| Door Status      | `0x10`  | `R`   | `0x00`: closed, `0x01`: opened, `0x02`: moving, `0x03`: paused |
-| Door Command     | `0x11`  | `W`   | `0x00`: open, `0x01`: close, `0x02`: stop                      |
-| Door Open Speed  | `0x12`  | `R/W` | 0-255: open speed (higher = faster)                            |
-| Door Close Speed | `0x13`  | `R/W` | 0-255: close speed (higher = faster)                           |
+### Door
 
-#### Table
+| Register         | Address     | Access | Description                                                                                                                       |
+| ---------------- | ----------- | ------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `DoorAutoPause`  | 39 (`0x27`) | R/W    | `1`: hold a closing door while the door sensor is HIGH. Non-volatile once saved (see below)                                       |
+| `DoorStatus`     | 40 (`0x28`) | Event  | Bit flags: `0x01` moving (or homing), `0x02` open, `0x04` servo error. `0x00` when closed, stopped part-way or held by auto pause |
+| `DoorCommand`    | 41 (`0x29`) | W      | `0`: open, `1`: close, `2`: stop. Open and close are rejected while homing                                                        |
+| `DoorOpenSpeed`  | 42 (`0x2A`) | R/W    | 0–255, default 255. An offset of 40 is added before it is sent to the servo                                                       |
+| `DoorCloseSpeed` | 43 (`0x2B`) | R/W    | 0–255, default 0. Same offset                                                                                                     |
 
-| Register      | Address | Type  | Description                                                                  |
-| ------------- | ------- | ----- | ---------------------------------------------------------------------------- |
-| Table Status  | `0x18`  | `R`   | `0x00`: stopped, `0x01`: moving                                              |
-| Table Command | `0x19`  | `W`   | bit 7: direction (`0` = CW, `1` = CCW), bits 0–6: position in 1/8-turn units |
-| Table Speed   | `0x1A`  | `R/W` | 0-255: table movement speed value                                            |
+To keep `DoorAutoPause` across resets, write `SAVE` (`0x04`) to the common `ResetDevice` register. The device stores it and reboots.
 
-#### Side Sensors
+### Table
 
-| Register     | Address | Type | Description                                         |
-| ------------ | ------- | ---- | --------------------------------------------------- |
-| Door Sensor  | `0x02`  | `R`  | `0x00`: no object detected, `0x01`: object detected |
-| Table Sensor | `0x03`  | `R`  | `0x00`: no object detected, `0x01`: object detected |
+| Register       | Address     | Access | Description                                                                                                      |
+| -------------- | ----------- | ------ | ---------------------------------------------------------------------------------------------------------------- |
+| `TableStatus`  | 48 (`0x30`) | Event  | Bit flags: `0x01` moving, `0x04` servo error                                                                     |
+| `TableCommand` | 49 (`0x31`) | W      | Relative turn. Bits 0–6: number of 1/8-revolution steps; bit 7: direction (`0` counter-clockwise, `1` clockwise) |
+| `TableSpeed`   | 50 (`0x32`) | R/W    | 0–255, default 40. Sent to the servo as its profile velocity                                                     |
 
-#### Peripherals — Port A / B / C
+One chamber is 2 steps (90°).
 
-| Register         | Port A | Port B | Port C | Type  | Description                                         |
-| ---------------- | ------ | ------ | ------ | ----- | --------------------------------------------------- |
-| LED Status       | `0x21` | `0x24` | `0x27` | `R/W` | `0x00`: off, `0x01`: on                             |
-| Valve Status     | `0x22` | `0x25` | `0x28` | `R/W` | `0x00`: off, `0x01`: on                             |
-| IR Sensor Status | `0x23` | `0x26` | `0x29` | `R`   | `0x00`: no object detected, `0x01`: object detected |
+### Nose-Poke Ports
 
-#### Camera
+| Register     | Port A      | Port B      | Port C      | Access | Description                             |
+| ------------ | ----------- | ----------- | ----------- | ------ | --------------------------------------- |
+| `PortxLed`   | 56 (`0x38`) | 59 (`0x3B`) | 62 (`0x3E`) | R/W    | `1`: LED on                             |
+| `PortxValve` | 57 (`0x39`) | 60 (`0x3C`) | 63 (`0x3F`) | R/W    | `1`: valve open                         |
+| `PortxIR`    | 58 (`0x3A`) | 61 (`0x3D`) | 64 (`0x40`) | Event  | Beam level. **`0` (LOW) = beam broken** |
 
-| Register    | Address | Type | Description         |
-| ----------- | ------- | ---- | ------------------- |
-| Cam A State | `0x04`  | `R`  | Current Cam A state |
-| Cam B State | `0x05`  | `R`  | Current Cam B state |
+### Buzzer
 
-#### Buzzer
-
-| Register      | Address | Type  | Description                                              |
-| ------------- | ------- | ----- | -------------------------------------------------------- |
-| Buzzer Enable | `0x30`  | `R/W` | `0x00`: disabled, `0x01`: enabled                        |
-| Buzzer Freq   | `0x31`  | `R/W` | Frequency value for buzzer (Hz or device-specific units) |
-
-### TX Protocol (Host → Device)
-
-| Byte 3 | Byte 2   | Byte 1       | Byte 0 |
-| ------ | -------- | ------------ | ------ |
-| Header | Register | Message Type | Value  |
-
-- **Header**: `0xCC`
-- **Register**: Address from the register map
-- **Message Type**: `0x01` Write, `0x02` Read
-- **Value**: Data to write (ignored for Read)
-
-### RX Protocol (Device → Host)
-
-| Byte 3 | Byte 2   | Byte 1       | Byte 0 |
-| ------ | -------- | ------------ | ------ |
-| Header | Register | Message Type | Value  |
-
-- **Header**: `0xCC`
-- **Register**: Address of the register being reported
-- **Message Type**: `0x02` Acknowledgement, `0x03` Event Notification
-- **Value**: Current register value
-
-#### Event Notifications
-
-Events are sent asynchronously by the device when hardware state changes:
-
-| Source       | Register      | Trigger                     |
-| ------------ | ------------- | --------------------------- |
-| Door         | `0x10`        | Door status changed         |
-| Table        | `0x18`        | Table started/stopped       |
-| Port A–C IR  | `0x23`–`0x29` | Beambreak triggered/cleared |
-| Door Sensor  | `0x02`        | Door sensor state changed   |
-| Table Sensor | `0x03`        | Table sensor state changed  |
-| Cam A        | `0x04`        | Cam A state changed         |
-| Cam B        | `0x05`        | Cam B state changed         |
-
-### Configuration
-
-- TX Buffer Length: 128 bytes
-- RX Buffer Length: 128 bytes
+| Register          | Address     | Access | Description                                                     |
+| ----------------- | ----------- | ------ | --------------------------------------------------------------- |
+| `BuzzerEnable`    | 72 (`0x48`) | R/W    | `1`: buzzer sounding                                            |
+| `BuzzerFrequency` | 73 (`0x49`) | R/W    | Units of 20 Hz (e.g. 50 = 1000 Hz), default 50. `0` is rejected |
 
 ## 🖥️ Software Guide
 
-<img src=".img/app.png" alt="Conspecific Carousel app screenshot" width="800"/>
+<img src="doc/.img/app.png" alt="Conspecific Carousel web GUI" width="800"/>
 
-1. **Connect to device** — Select the serial port and baud rate in the app settings
-2. **Monitor events** — View real-time sensor states and event logs in the app interface
-3. **Control hardware** — Use app controls to operate the door, rotate the table, and manage nose poke ports
-4. **Log data** — All events are automatically recorded while the app is running, saved in `./log/` with timestamped filenames for later analysis
-5. **Integrate with experiments** — Use BNC outputs to synchronize with external recording equipment for precise event timing
-6. **Customize conditions** — Define automation rules with AND/OR/NOT logic triggers in the right panel to execute actions based on sensor states
+The web GUI shows the rig in 2.5D, laid out like the real rig seen from above: the poke box with ports A, B and C, the sliding door, and the turntable with chambers 0–3. It runs in the browser and talks to the device over Web Serial.
+
+1. **Open the GUI** — in desktop Chrome, Edge or Opera, open the published page (GitHub Pages) or serve it locally:
+   `uv run --project software/interface/python python -m http.server -d software 8000`, then open <http://localhost:8000/gui/>
+2. **Connect** — click **Connect** and pick the Harp serial port. The GUI checks the device ID and reads every register
+3. **Control hardware** — click a part of the rig to open its controls; double-click for its main action (open/close the door, turn one chamber, deliver a reward pulse). Keys: **O**/**C**/**S** door, **←**/**→** turn, **0**–**3** bring a chamber to the door
+4. **Monitor events** — LEDs, valves, beam breaks, sensors and motor status show live on the model; pokes are counted per port
+5. **Log data** — the message log lists every frame with its device timestamp; **Export CSV** saves it
+6. **Try without hardware** — click **Demo** (or add `?demo` to the address) to run against a simulated device
+
+See [`software/gui/README.md`](software/gui/README.md) for details.
 
 ## 💻 Software Requirements
 
-- **Python 3.8+** — Required for running the desktop control app
-  - Dependencies: `pyserial`, `customtkinter`, `matplotlib` (see `software/requirements.txt`)
-- **MicroPython** — Firmware runtime on the microcontroller
+- **Desktop Chrome, Edge or Opera** — for the web GUI (needs Web Serial)
+- **Python 3.11+** with `harp-device` — for the Python interface (see `software/interface/python/pyproject.toml`)
+- **Bonsai** with `Bonsai.Harp` — for the Bonsai interface
+- **MicroPython** — firmware runtime on the microcontroller (RP2350)
 
 To view or edit the source design files:
 
