@@ -1,1 +1,17 @@
-OldVersions
+# SolidCraft designs (*.sc) and drawings (*.scdwg) are the sources: keep them tracked.
+# SolidCraft keeps its recovery files, caches and logs in AppData, not here.
+
+# Temporary and backup copies
+*.tmp
+*.bak
+*~
+
+# Slicer output (specific to one printer, regenerate from the model)
+*.gcode
+*.bgcode
+*.gcode.3mf
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini

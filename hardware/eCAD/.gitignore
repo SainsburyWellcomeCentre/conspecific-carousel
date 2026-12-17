@@ -62,3 +62,7 @@ fp-info-cache
 *.log
 *.raw
 .svg2shenzhen-cache
+
+# KiCad project backups and lock files
+*-backups/
+~*.lck
