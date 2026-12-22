@@ -118,7 +118,7 @@ One chamber is 2 steps (90°).
 
 ## 🖥️ Software Guide
 
-<img src="doc/.img/app.png" alt="Conspecific Carousel web GUI" width="800"/>
+<img src="docs/images/app.png" alt="Conspecific Carousel web GUI" width="800"/>
 
 The web GUI shows the rig in 2.5D, laid out like the real rig seen from above: the poke box with ports A, B and C, the sliding door, and the turntable with chambers 0–3. It runs in the browser and talks to the device over Web Serial.
 
