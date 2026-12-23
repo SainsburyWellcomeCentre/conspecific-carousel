@@ -42,7 +42,10 @@ def attach(device):
 
     def active():
         """Harp events are only allowed in Active mode."""
-        return op_reg is not None and (op_reg.storage[0] & OP_OP_MODE_MASK) == OP_OP_MODE_ACTIVE
+        return (
+            op_reg is not None
+            and (op_reg.storage[0] & OP_OP_MODE_MASK) == OP_OP_MODE_ACTIVE
+        )
 
     _add_inputs(device)
     _add_led_sync(device)
@@ -111,8 +114,20 @@ def _add_door(device, active):
         door.speed_close = value
         return value
 
-    _add_setting(device, cfg.ADDR_DOOR_OPEN_SPEED, "DoorOpenSpeed", door.speed_open, apply_open_speed)
-    _add_setting(device, cfg.ADDR_DOOR_CLOSE_SPEED, "DoorCloseSpeed", door.speed_close, apply_close_speed)
+    _add_setting(
+        device,
+        cfg.ADDR_DOOR_OPEN_SPEED,
+        "DoorOpenSpeed",
+        door.speed_open,
+        apply_open_speed,
+    )
+    _add_setting(
+        device,
+        cfg.ADDR_DOOR_CLOSE_SPEED,
+        "DoorCloseSpeed",
+        door.speed_close,
+        apply_close_speed,
+    )
 
     def apply_auto_pause(value):
         door.auto_pause = bool(value)
@@ -122,7 +137,12 @@ def _add_door(device, active):
     # stored value into the register at run(), after attach() and without
     # calling the write handler, so the sensor task applies it to the door.
     auto_pause = _add_setting(
-        device, cfg.ADDR_DOOR_AUTO_PAUSE, "DoorAutoPause", 0, apply_auto_pause, access=READ_WRITE | NONVOLATILE
+        device,
+        cfg.ADDR_DOOR_AUTO_PAUSE,
+        "DoorAutoPause",
+        0,
+        apply_auto_pause,
+        access=READ_WRITE | NONVOLATILE,
     )
 
     @device.task
@@ -162,7 +182,9 @@ def _add_table(device, active):
 
     device.add_u8(cfg.ADDR_TABLE_CMD, access=WRITE_ONLY, name="TableCommand")
 
-    @device.on_write(address=cfg.ADDR_TABLE_CMD, payload_type=PT_U8, name="TableCommand")
+    @device.on_write(
+        address=cfg.ADDR_TABLE_CMD, payload_type=PT_U8, name="TableCommand"
+    )
     async def _command(reg, payload):
         value = payload[0]
         direction = (value >> 7) & 1
@@ -235,4 +257,6 @@ def _add_buzzer(device):
         return value
 
     _add_setting(device, cfg.ADDR_BUZZER_EN, "BuzzerEnable", 0, apply_enabled)
-    _add_setting(device, cfg.ADDR_BUZZER_FREQ, "BuzzerFrequency", buzzer.freq, apply_freq)
+    _add_setting(
+        device, cfg.ADDR_BUZZER_FREQ, "BuzzerFrequency", buzzer.freq, apply_freq
+    )

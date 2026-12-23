@@ -39,7 +39,7 @@ class Table(Motor):
         if self._ready:
             try:
                 self.profile_velocity = vel
-            except Exception:
+            except Exception:  # noqa: BLE001 - any servo error
                 self._fail()
 
     def turn(self, steps, direction=0):

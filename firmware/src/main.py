@@ -1,13 +1,13 @@
 """Entry point: set up USB, create the Harp device, add the carousel, run.
 
-    config.py    pins, register addresses, device identity
-    hardware.py  pins, UARTs, door, table, ports and buzzer, created once
-    motor.py     shared servo driver base: setup, moves, status
-    door.py      door motor driver and status
-    table.py     table motor driver and status
-    poke.py      one nose-poke port: valve, LED, IR beam
-    buzzer.py    PWM buzzer
-    carousel.py  Harp registers and tasks
+config.py    pins, register addresses, device identity
+hardware.py  pins, UARTs, door, table, ports and buzzer, created once
+motor.py     shared servo driver base: setup, moves, status
+door.py      door motor driver and status
+table.py     table motor driver and status
+poke.py      one nose-poke port: valve, LED, IR beam
+buzzer.py    PWM buzzer
+carousel.py  Harp registers and tasks
 """
 
 import asyncio

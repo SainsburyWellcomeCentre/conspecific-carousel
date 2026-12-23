@@ -1,4 +1,4 @@
-from machine import Pin, PWM
+from machine import PWM, Pin
 from micropython import const
 
 DEFAULT_FREQ = const(1000)  # Hz
@@ -7,7 +7,6 @@ DUTY_ON = const(32768)  # 50 %
 
 
 class Buzzer:
-
     def __init__(self, pin):
         self._out = PWM(Pin(pin), freq=DEFAULT_FREQ, duty_u16=0)
         self._enabled = False

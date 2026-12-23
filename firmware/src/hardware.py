@@ -7,7 +7,7 @@ The door and table drivers do no servo I/O here. carousel.py runs their
 setup() once the Harp device is up.
 """
 
-from machine import Pin, UART
+from machine import UART, Pin
 
 import config as cfg
 from buzzer import Buzzer
@@ -19,7 +19,9 @@ indicator_led = Pin(cfg.PIN_INDICATOR_LED, Pin.OUT, value=0)
 sync_out = Pin(cfg.PIN_SYNC_OUT, Pin.OUT, value=1)  # starts high (idle)
 
 sync_uart = UART(1, baudrate=cfg.SYNC_BAUD, rx=Pin(cfg.PIN_SYNC_RX))
-servo_uart = UART(0, baudrate=cfg.SERVO_BAUD, tx=Pin(cfg.PIN_SERVO_TX), rx=Pin(cfg.PIN_SERVO_RX))
+servo_uart = UART(
+    0, baudrate=cfg.SERVO_BAUD, tx=Pin(cfg.PIN_SERVO_TX), rx=Pin(cfg.PIN_SERVO_RX)
+)
 
 port_a = Poke(valve_pin=cfg.PIN_VALVE_A, led_pin=cfg.PIN_LED_A, ir_pin=cfg.PIN_IR_A)
 port_b = Poke(valve_pin=cfg.PIN_VALVE_B, led_pin=cfg.PIN_LED_B, ir_pin=cfg.PIN_IR_B)
@@ -32,7 +34,11 @@ cam_b = Pin(cfg.PIN_CAM_B, Pin.IN, Pin.PULL_UP)
 door_sensor = Pin(cfg.PIN_DOOR_SENSOR, Pin.IN, Pin.PULL_DOWN)
 table_sensor = Pin(cfg.PIN_TABLE_SENSOR, Pin.IN, Pin.PULL_DOWN)
 
-door = RatDoor(servo_uart, door_sensor) if cfg.RAT_SETTING else MiceDoor(servo_uart, door_sensor)
+door = (
+    RatDoor(servo_uart, door_sensor)
+    if cfg.RAT_SETTING
+    else MiceDoor(servo_uart, door_sensor)
+)
 table = Table(servo_uart)
 
 

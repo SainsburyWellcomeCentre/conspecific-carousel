@@ -145,7 +145,9 @@ class Door(Motor):
     async def _find_end_stop(self):
         """Drive past the closed end until the door stalls; return where."""
         self.torque_enabled = True
-        self.goal_extend_position = self.present_position - self.LENGTH - self.HOME_OVERSHOOT
+        self.goal_extend_position = (
+            self.present_position - self.LENGTH - self.HOME_OVERSHOOT
+        )
         last = self.present_position
         await asyncio.sleep_ms(HOME_START_MS)
         still = 0
@@ -244,7 +246,7 @@ class Door(Motor):
             await self._sensor_flag.wait()
             try:
                 self._update_pause()
-            except Exception:
+            except Exception:  # noqa: BLE001 - any servo error
                 self._cancel()
                 self._fail()
 

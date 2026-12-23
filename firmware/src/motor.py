@@ -84,7 +84,7 @@ class Motor(Dynamixel):
             await self._configure()
             self._ready = True
             self._error = False
-        except Exception:
+        except Exception:  # noqa: BLE001 - any servo error
             self._error = True
         return self._ready
 
@@ -98,7 +98,7 @@ class Motor(Dynamixel):
         self._moving = False
         try:
             self.torque_enabled = False
-        except Exception:
+        except Exception:  # noqa: BLE001 - any servo error
             self._fail()
         self._report()
 
@@ -111,9 +111,11 @@ class Motor(Dynamixel):
         SERVO_BAUD. Raises if the servo is missing or the wrong model.
         """
         if self.scan(self.ID, baudrate=SERVO_BAUD) is None:
-            raise RuntimeError("%s servo not found" % self.NAME)
+            raise RuntimeError(f"{self.NAME} servo not found")
         if self.model != self.MODEL:
-            raise RuntimeError("%s servo is model %d, expected %d" % (self.NAME, self.model, self.MODEL))
+            raise RuntimeError(
+                f"{self.NAME} servo is model {self.model}, expected {self.MODEL}"
+            )
         self.torque_enabled = False
         # EEPROM: the library turns torque off for the write if needed.
         self.operating_mode = CURRENT_BASED_POSITION
@@ -132,7 +134,7 @@ class Motor(Dynamixel):
     async def _guard(self, coro):
         try:
             await coro
-        except Exception:
+        except Exception:  # noqa: BLE001 - any servo error
             # A servo comms error. A CancelledError passes through.
             self._fail()
 

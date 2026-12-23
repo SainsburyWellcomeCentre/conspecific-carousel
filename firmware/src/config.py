@@ -24,7 +24,7 @@ PIN_IR_B = const(13)
 PIN_IR_C = const(14)
 PIN_SERVO_TX = const(16)
 PIN_SERVO_RX = const(17)
-PIN_SYNC_RX = const(21) 
+PIN_SYNC_RX = const(21)
 PIN_INDICATOR_LED = const(25)
 PIN_DOOR_SENSOR = const(26)
 PIN_TABLE_SENSOR = const(27)
@@ -42,7 +42,9 @@ ADDR_TABLE_SENSOR = const(0x22)  # RO | event
 ADDR_CAM_A = const(0x23)  # RO | event
 ADDR_CAM_B = const(0x24)  # RO | event
 
-ADDR_DOOR_AUTO_PAUSE = const(0x27)  # RW | NV, 1 = pause closing while the door sensor is triggered
+ADDR_DOOR_AUTO_PAUSE = const(
+    0x27
+)  # RW | NV, 1 = pause closing while the door sensor is triggered
 ADDR_DOOR_STATUS = const(0x28)  # RO | event, see door.py
 ADDR_DOOR_CMD = const(0x29)  # WO, 0 = open, 1 = close, 2 = stop
 ADDR_DOOR_OPEN_SPEED = const(0x2A)  # RW
